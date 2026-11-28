@@ -643,7 +643,7 @@ services:
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_INCLUDE_STOPPED=true
       - 'WATCHTOWER_SCHEDULE=0 0 4 * * *'
-      - WATCHTOWER_ROLLING_RESTART=true
+      # Rolling restarts abort startup on dependency chains (qbittorrent -> vpn, immich -> redis/db)
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
   autoheal:
