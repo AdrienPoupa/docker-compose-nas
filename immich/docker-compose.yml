@@ -58,6 +58,8 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "python3 healthcheck.py"]
       start_period: 5m
+    labels:
+      - autoheal=true
     profiles:
       - immich
 

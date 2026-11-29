@@ -58,8 +58,11 @@ services:
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:8989/sonarr/ping"]
       interval: 1m
+      timeout: 10s
       retries: 10
+      start_period: 60s
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.sonarr.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/sonarr`))
       - traefik.http.routers.sonarr.tls=true
@@ -92,8 +95,11 @@ services:
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:7878/radarr/ping"]
       interval: 1m
+      timeout: 10s
       retries: 10
+      start_period: 60s
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.radarr.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/radarr`))
       - traefik.http.routers.radarr.tls=true
@@ -126,7 +132,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:8686/lidarr/ping"]
       interval: 1m
+      timeout: 10s
       retries: 10
+      start_period: 60s
     labels:
       - traefik.enable=true
       - traefik.http.routers.lidarr.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/lidarr`))
@@ -162,8 +170,11 @@ services:
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:6767/bazarr/ping"]
       interval: 1m
+      timeout: 10s
       retries: 10
+      start_period: 60s
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.bazarr.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/bazarr`))
       - traefik.http.routers.bazarr.tls=true
@@ -198,6 +209,7 @@ services:
       interval: 1m
       retries: 10
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.seerr.rule=(Host(`${SEERR_HOSTNAME}`))
       - traefik.http.routers.seerr.tls=true
@@ -229,8 +241,11 @@ services:
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:9696/prowlarr/ping"]
       interval: 1m
+      timeout: 10s
       retries: 10
+      start_period: 60s
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.prowlarr.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/prowlarr`))
       - traefik.http.routers.prowlarr.tls=true
@@ -347,17 +362,19 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      # Container may fail if the PIA's token expired, so mark as unhealthy when there is no internet connection
-      # see: https://github.com/qdm12/gluetun/issues/641#issuecomment-933856220
-      test:
-        ["CMD", "curl", "--fail", "http://127.0.0.1:8080", "https://google.com"]
+      # Only check the local WebUI: restarting qBittorrent cannot fix a down VPN.
+      # The VPN has its own healthcheck/monitoring.
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:8080"]
       interval: 1m
+      timeout: 10s
       retries: 10
+      start_period: 60s
     network_mode: "service:vpn"
     depends_on:
       vpn:
         condition: service_healthy
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.qbittorrent.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/qbittorrent`))
       - traefik.http.routers.qbittorrent.tls=true
@@ -478,6 +495,7 @@ services:
       - PGID=${GROUP_ID}
       - BASE_PATH=/cleanuparr
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.cleanuparr.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/cleanuparr`))
       - traefik.http.routers.cleanuparr.tls=true
@@ -545,8 +563,11 @@ services:
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:8096/jellyfin/health"]
       interval: 1m
+      timeout: 10s
       retries: 10
+      start_period: 60s
     labels:
+      - autoheal=true
       - traefik.enable=true
       - traefik.http.routers.jellyfin.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/jellyfin`))
       - traefik.http.routers.jellyfin.tls=true
@@ -655,12 +676,32 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      - AUTOHEAL_CONTAINER_LABEL=all
-      - AUTOHEAL_INTERVAL=30
-      - AUTOHEAL_START_PERIOD=300
+      # Opt in per service with `autoheal=true`; do not watch autoheal itself.
+      - AUTOHEAL_CONTAINER_LABEL=autoheal
+      # Avoid a restart storm when healthcheck execs stall under load.
+      - AUTOHEAL_INTERVAL=300
+      - AUTOHEAL_START_PERIOD=600
+      # Let stateful services stop cleanly instead of being SIGKILLed.
+      - AUTOHEAL_DEFAULT_STOP_TIMEOUT=30
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+  qbittorrent-watchdog:
+    image: docker:cli
+    container_name: qbittorrent-watchdog
+    restart: always
+    mem_limit: 64m
+    pids_limit: 100
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CONFIG_ROOT:-.}/scripts/vpn-watchdog.sh:/scripts/vpn-watchdog.sh:ro
+      - qbittorrent-watchdog-state:/state
+    command: ["sh", "/scripts/vpn-watchdog.sh"]
 
 networks:
   default:
     name: docker-compose-nas
+
+volumes:
+  qbittorrent-watchdog-state:
