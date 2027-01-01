@@ -85,6 +85,7 @@ I am running it in Ubuntu Server 22.04; I also tested this setup on a [Synology 
 | [Joplin](https://joplinapp.org)                                    | Optional - Note taking application<br/>Enable with `COMPOSE_PROFILES=joplin`                                                                                  | [joplin/server](https://hub.docker.com/r/joplin/server)                                  | /joplin                |
 | [Home Assistant](https://www.home-assistant.io)                    | Optional - Open source home automation that puts local control and privacy first<br/>Enable with `COMPOSE_PROFILES=homeassistant`                             | [home-assistant/home-assistant:stable](https://ghcr.io/home-assistant/home-assistant)    |                        |
 | [Immich](https://immich.app)                                       | Optional - Self-hosted photo and video management solution<br/>Enable with `COMPOSE_PROFILES=immich`                                                          | [immich-app/immich-server:release](https://ghcr.io/immich-app/immich-server)             |                        |
+| [Immich Pet Tagger](https://github.com/tedornitier/immich-pet-tagger) | Optional - Automatic pet tagging for Immich<br/>Enable with `COMPOSE_PROFILES=immich`                                                                       | [tedornitier/immich-pet-tagger:cpu](https://ghcr.io/tedornitier/immich-pet-tagger)        | /immich-pet-tagger     |
 | [Calibre-Web](https://github.com/janeczku/calibre-web)             | Optional - Web app for browsing, reading and downloading eBooks stored in a Calibre database<br/>Enable with `COMPOSE_PROFILES=calibre-web`                   | [linuxserver/calibre-web](https://hub.docker.com/r/linuxserver/calibre-web)              | /calibre               |
 | [Vaultwarden](https://github.com/dani-garcia/vaultwarden)          | Optional - Password manager<br/>Enable with `COMPOSE_PROFILES=vaultwarden`                                                                                    | [dani-garcia/vaultwarden](https://ghcr.io/dani-garcia/vaultwarden)                       | /vaultwarden           |
 | [Cleanuparr](https://github.com/Cleanuparr/Cleanuparr)             | Optional - Cleanuparr is a tool for automating the cleanup of unwanted or blocked files in Sonarr and Radarr<br/>Enable with `COMPOSE_PROFILES=cleanuparr`    | [cleanuparr/cleanuparr](https://ghcr.io/cleanuparr/cleanuparr)                           | /cleanuparr            |
@@ -462,7 +463,8 @@ See [here](./homeassistant/README.md).
 
 ### Immich
 
-See [here](./immich/README.md).
+See [here](./immich/README.md). Immich Pet Tagger is started with the same `immich` profile and is available at
+`/immich-pet-tagger`; see the [Pet Tagger section](./immich/README.md#pet-tagger) for the required API key.
 
 ### Vaultwarden
 

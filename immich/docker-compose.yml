@@ -45,6 +45,63 @@ services:
     profiles:
       - immich
 
+  immich-pet-tagger:
+    container_name: immich_pet_tagger
+    image: ghcr.io/tedornitier/immich-pet-tagger:cpu
+    environment:
+      - IMMICH_URL=http://immich-server:2283
+      - IMMICH_EXTERNAL_URL=https://${IMMICH_HOSTNAME}
+      - IMMICH_API_KEY=${IMMICH_PET_TAGGER_API_KEY}
+      - TAG_NAME=immich-pet-tagger
+      - POLL_INTERVAL=3600
+      - YOLO_INPUT_SIZE=640
+      - THRESHOLD=0.8
+      - THRESHOLD_FALLBACK=0.85
+      - YOLO_CONF=0.2
+    volumes:
+      - ${CONFIG_ROOT:-.}/immich/pet-tagger:/data
+    depends_on:
+      immich-server:
+        condition: service_healthy
+    restart: always
+    mem_limit: 2g
+    pids_limit: 300
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 1m
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.immich-pet-tagger.rule=(Host(`${HOSTNAME}`) && PathPrefix(`/immich-pet-tagger`))
+      - traefik.http.routers.immich-pet-tagger.tls=true
+      - traefik.http.routers.immich-pet-tagger.tls.certresolver=myresolver
+      - traefik.http.services.immich-pet-tagger.loadbalancer.server.port=8000
+      - traefik.http.routers.immich-pet-tagger.middlewares=immich-pet-tagger-strip,immich-pet-tagger-rewrite
+      - traefik.http.middlewares.immich-pet-tagger-strip.stripprefix.prefixes=/immich-pet-tagger
+      # Rewrite the absolute /api, /static and /accuracy.html URLs hardcoded in the app's HTML/JS
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[0]=text/html'
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[1]=application/javascript'
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[2]=text/javascript'
+      # JSON responses contain relative image URLs like "/api/crop/..."
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[3]=application/json'
+      # */* lets requests for /static/app.js (Accept: */*) through the plugin's request gate
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[4]=*/*'
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.rewrites[0].regex=(["''`])/(api|static|accuracy\.html)'
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.rewrites[0].replacement=$$1/immich-pet-tagger/$$2'
+      - homepage.group=Apps
+      - homepage.name=Immich Pet Tagger
+      - homepage.icon=immich.png
+      - homepage.href=/immich-pet-tagger
+      - homepage.description=Automatic pet tagging for Immich
+      - homepage.weight=5
+    profiles:
+      - immich
+
   immich-machine-learning:
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:release

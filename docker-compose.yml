@@ -3,7 +3,7 @@ services:
     image: ghcr.io/traefik/traefik:v3.8
     container_name: traefik
     restart: always
-    mem_limit: 256m
+    mem_limit: 512m
     pids_limit: 200
     security_opt:
       - no-new-privileges:true
@@ -27,6 +27,9 @@ services:
       - --certificatesresolvers.myresolver.acme.caserver=${LETS_ENCRYPT_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
       - --certificatesresolvers.myresolver.acme.email=${LETS_ENCRYPT_EMAIL}
       - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
+      # Response body rewriting for apps that hardcode absolute URLs (immich-pet-tagger subpath)
+      - --experimental.plugins.rewrite-body.modulename=github.com/packruler/rewrite-body
+      - --experimental.plugins.rewrite-body.version=v1.2.0
     ports:
       - "80:80"
       - "443:443"
