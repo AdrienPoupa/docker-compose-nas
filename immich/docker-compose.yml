@@ -87,6 +87,8 @@ services:
       - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[0]=text/html'
       - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[1]=application/javascript'
       - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[2]=text/javascript'
+      # */* lets requests for /static/app.js (Accept: */*) through the plugin's request gate
+      - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.monitoring.types[3]=*/*'
       - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.rewrites[0].regex=(["''`])/(api|static|accuracy\.html)'
       - 'traefik.http.middlewares.immich-pet-tagger-rewrite.plugin.rewrite-body.rewrites[0].replacement=$$1/immich-pet-tagger/$$2'
       - homepage.group=Apps

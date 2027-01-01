@@ -28,8 +28,8 @@ services:
       - --certificatesresolvers.myresolver.acme.email=${LETS_ENCRYPT_EMAIL}
       - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
       # Response body rewriting for apps that hardcode absolute URLs (immich-pet-tagger subpath)
-      - --experimental.plugins.rewrite-body.modulename=github.com/kelnei/rewrite-body
-      - --experimental.plugins.rewrite-body.version=v1.3.2
+      - --experimental.plugins.rewrite-body.modulename=github.com/packruler/rewrite-body
+      - --experimental.plugins.rewrite-body.version=v1.2.0
     ports:
       - "80:80"
       - "443:443"

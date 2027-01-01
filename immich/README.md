@@ -50,8 +50,8 @@ runs on CPU (`ghcr.io/tedornitier/immich-pet-tagger:cpu`); scans are significant
 GPU acceleration options.
 
 Because the app hardcodes absolute `/api`, `/static` and `/accuracy.html` URLs, Traefik uses the `rewrite-body` plugin
-(`kelnei/rewrite-body` v1.3.2, declared in the root `docker-compose.yml`) together with `stripPrefix` to serve it under
-the `/immich-pet-tagger` subpath. Traefik downloads the pinned plugin from GitHub at startup.
+(`packruler/rewrite-body` v1.2.0, declared in the root `docker-compose.yml`) together with `stripPrefix` to serve it
+under the `/immich-pet-tagger` subpath. Traefik downloads the pinned plugin from its plugin catalog at startup.
 
 ## Backup
 
