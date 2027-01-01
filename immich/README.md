@@ -18,6 +18,40 @@ Add the necessary DNS records in your domain.
 | `IMMICH_UPLOAD_LOCATION` | Path where the assets will be stored                 | `/mnt/data/photos` |
 | `IMMICH_API_KEY`         | Immich API key to show information in the homepage   | `1000`             |
 | `IMMICH_DB_PASSWORD`     | Postgres database password, change for more security | `postgres`         |
+| `IMMICH_PET_TAGGER_API_KEY` | Immich API key for the pet tagger (see below)      |                    |
+
+## Pet Tagger
+
+[Immich Pet Tagger](https://github.com/tedornitier/immich-pet-tagger) automatically identifies your pets in new photos
+using YOLO + CLIP and tags them as people in Immich. It is enabled with the `immich` profile and accessible at
+`https://${HOSTNAME}/immich-pet-tagger` (no additional DNS record or certificate required).
+
+It needs a **dedicated Immich API key** (separate from `IMMICH_API_KEY`, which is used by the Homepage widget).
+Create one in Immich under **Account Settings → API Keys** with these permissions:
+
+- `asset.read`, `asset.view`, `user.read`
+- `person.create`, `person.read`, `person.update`, `person.delete`, `person.reassign`
+- `face.create`, `face.read`, `face.delete`
+- `tag.create`, `tag.asset` (used for the `immich-pet-tagger` review tag; optional if you remove `TAG_NAME`)
+
+Set `IMMICH_PET_TAGGER_API_KEY` in `.env`, then start the container:
+
+```bash
+docker compose up -d immich-pet-tagger
+```
+
+The UI has **no authentication**; it is only protected by your private network / Tailscale access to Traefik.
+Do not expose it to the public internet.
+
+State, reference photos and downloaded models are stored in `${CONFIG_ROOT:-.}/immich/pet-tagger`. The first scan
+downloads the YOLO (~6 MB) and CLIP (~350 MB) models, so the container needs internet access once. The default image
+runs on CPU (`ghcr.io/tedornitier/immich-pet-tagger:cpu`); scans are significantly slower than with a GPU. See the
+[upstream README](https://github.com/tedornitier/immich-pet-tagger#readme) for enrolling pets, tuning thresholds, and
+GPU acceleration options.
+
+Because the app hardcodes absolute `/api`, `/static` and `/accuracy.html` URLs, Traefik uses the `rewrite-body` plugin
+(`kelnei/rewrite-body` v1.3.2, declared in the root `docker-compose.yml`) together with `stripPrefix` to serve it under
+the `/immich-pet-tagger` subpath. Traefik downloads the pinned plugin from GitHub at startup.
 
 ## Backup
 
